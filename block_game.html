@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e213a">
+<title>아이스 블록 격파 | NAENGGOM</title>
+<style>
+:root{color-scheme:dark;--bg:#0a172a;--panel:#14263e;--line:#29415d;--text:#f3f9ff;--muted:#a2b7cf;--accent:#85e1f6;--blue:#459de0}
+*,*:before,*:after{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI","Malgun Gothic",system-ui,sans-serif;background:radial-gradient(ellipse at 50% 0,#243d5d 0,#0a172a 65%);color:var(--text);min-height:100vh;padding:clamp(12px,3.3vw,38px);-webkit-font-smoothing:antialiased}
+button{font:inherit}
+button:focus-visible,canvas:focus-visible{outline:3px solid #99e8ff;outline-offset:4px}
+.shell{max-width:940px;margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px}
+h1{margin:0;font-size:clamp(26px,5vw,44px);letter-spacing:-.07em;line-height:1.1}
+h1 span{color:var(--accent)}
+.small{font-size:12px;color:var(--muted);margin-top:6px}
+.game{background:#14263e;border:1px solid var(--line);border-radius:20px;padding:clamp(10px,2.3vw,22px);box-shadow:0 20px 60px #0005}
+.dashboard{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.stat{background:#0f2037;border:1px solid #29415d;border-radius:11px;min-width:0;padding:10px 13px}
+.stat span{font-size:11px;letter-spacing:.03em;color:#9fb4ce;font-weight:650;display:block;white-space:nowrap}
+.stat strong{display:block;margin-top:4px;color:#f2f8ff;font-variant-numeric:tabular-nums;font-size:clamp(17px,3.8vw,26px);line-height:1.1}
+.stat .lives{color:#8ce4fb}
+.stage{position:relative;isolation:isolate;overflow:hidden;border-radius:12px;border:1px solid #3e5c7d;background:#0a192d}
+canvas{width:100%;height:auto;aspect-ratio:760/540;display:block;touch-action:none;cursor:crosshair}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;z-index:2;background:#08162cc7;backdrop-filter:blur(3px);padding:12px}
+.overlay[hidden]{display:none}
+.dialog{width:min(100%,370px);border-radius:16px;border:1px solid #50789a;background:#102941f0;padding:clamp(16px,4vw,28px);text-align:center;box-shadow:0 16px 60px #0006}
+.dialog h2{font-size:clamp(20px,4.8vw,31px);letter-spacing:-.05em;margin:0 0 8px}
+.dialog p{font-size:clamp(12px,2.6vw,14px);line-height:1.7;color:#c2d6e8;margin:0 0 17px}
+.button{border:1px solid #4475a2;background:#214368;color:#f4fbff;min-height:42px;padding:11px 16px;border-radius:9px;font-weight:740;font-size:13px;cursor:pointer;white-space:nowrap;transition:background .15s,transform .15s}
+.button:hover{background:#2c5984}.button:active{transform:translateY(1px)}
+.button.primary{background:#88e0f4;color:#102941;border-color:#88e0f4;font-size:15px;min-width:130px}
+.button.primary:hover{background:#b0edfc}
+.controls{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-top:12px;flex-wrap:wrap}
+.control-group{display:flex;gap:8px;align-items:center}
+.touch-btn{font-size:19px;min-width:56px;min-height:45px;touch-action:none;user-select:none;line-height:1}
+.controls .help{font-size:12px;color:#a8bad0;line-height:1.5}
+.status{font-size:12px;color:var(--muted);text-align:center;margin-top:13px;line-height:1.6}
+@media(max-width:540px){header{margin-bottom:12px}.game{border-radius:14px}.dashboard{gap:5px;margin-bottom:8px}.stat{padding:8px 7px}.stat span{font-size:10px}.controls{justify-content:center}.controls .help{width:100%;text-align:center;font-size:11px}.dialog{padding:12px}.dialog p{margin-bottom:10px}.dialog .button{min-height:34px;padding:8px 12px}.touch-btn{min-width:60px}.status{font-size:11px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Site navigation for the integrated NAENGGOM website. */
+.site-header{max-width:940px;margin:0 auto 23px;display:flex;align-items:center;justify-content:space-between;gap:18px;padding-bottom:14px;border-bottom:1px solid #37516d}
+.site-brand{display:inline-flex;gap:10px;align-items:center;font-weight:850;font-size:20px;letter-spacing:-.04em;white-space:nowrap;color:#f2f9ff}
+.site-brand i{display:inline-block;width:10px;height:10px;background:#85e1f6;border-radius:2px;transform:rotate(45deg)}
+.site-brand small{color:#a2b7cf;font-size:12px;font-weight:650;letter-spacing:0}
+.site-header a{color:#c9dbea;text-decoration:none}
+.site-header a:focus-visible{outline:3px solid #99e8ff;outline-offset:3px}
+.site-nav{display:flex;align-items:center;gap:22px}
+.site-nav a{white-space:nowrap;font-size:13px;font-weight:650;padding:9px 0}
+.site-nav a:hover,.site-nav a[aria-current="page"]{color:#85e1f6}
+.site-nav a[aria-current="page"]{border-bottom:2px solid #85e1f6}
+@media(max-width:600px){.site-header{flex-direction:column;align-items:flex-start;gap:7px;margin-bottom:16px;padding-bottom:5px}.site-nav{width:100%;justify-content:space-between;gap:6px}.site-nav a{font-size:12px;padding:7px 0}.site-brand{font-size:19px}}
+</style>
+</head>
+<body>
+<div class="site-header"><a class="site-brand" href="index.html"><i aria-hidden="true"></i>NAENGGOM <small>냉곰</small></a>
+<nav class="site-nav" aria-label="주 메뉴"><a href="index.html">Home</a><a href="career.html">Career</a><a href="hobby.html">Hobby</a><a href="profile.html">Profile</a><a href="block_game.html" aria-current="page">미니 게임</a></nav></div>
+
+<main class="shell">
+<header><div><h1><span>아이스</span> 블록 격파</h1><div class="small">ICE BLOCK BREAKER · 3 STAGES</div></div></header>
+<section class="game" aria-label="블록 격파 게임">
+<div class="dashboard">
+<div class="stat"><span>점수</span><strong id="score">0</strong></div>
+<div class="stat"><span>최고 점수</span><strong id="best">0</strong></div>
+<div class="stat"><span>단계</span><strong id="level">1 / 3</strong></div>
+<div class="stat"><span>남은 기회</span><strong class="lives" id="lives">3</strong></div>
+</div>
+<div class="stage">
+<canvas id="board" width="760" height="540" tabindex="0" aria-label="벽돌 깨기 플레이 화면. 좌우 방향키를 사용하여 패들을 움직이세요.">이 브라우저에서는 Canvas 게임을 지원하지 않습니다.</canvas>
+<div class="overlay" id="overlay">
+<div class="dialog">
+<h2 id="dialogTitle">게임 시작</h2>
+<p id="dialogText">공을 받아 얼음 블록을 모두 깨세요.<br>3단계를 통과하면 승리!</p>
+<button class="button primary" id="action">시작</button>
+</div>
+</div>
+</div>
+<div class="controls">
+<div class="control-group"><button class="button touch-btn" id="left" aria-label="패들 왼쪽으로 이동">◀</button><button class="button touch-btn" id="right" aria-label="패들 오른쪽으로 이동">▶</button></div>
+<span class="help">← → 이동 · Space 시작/일시정지 · 마우스/터치 드래그</span>
+<div class="control-group"><button class="button" id="pause">일시정지</button><button class="button" id="reset">다시 시작</button></div>
+</div>
+<div class="status" id="status" aria-live="polite">시작 버튼을 눌러 주세요.</div>
+</section>
+</main>
+<script>
+(() => {
+"use strict";
+const $=id=>document.getElementById(id);
+const canvas=$("board"),ctx=canvas.getContext("2d");
+if(!ctx){$("dialogTitle").textContent="게임 실행 불가";$("dialogText").textContent="Canvas를 지원하는 브라우저에서 다시 열어 주세요.";$("action").disabled=true;return;}
+const W=760,H=540,R=8.5,MAX_LEVEL=3,MAX_LIVES=3;
+const colors=["#6ce1e9","#4eb7de","#4393db","#7391ec","#9bc5f4","#7cd9c3"];
+const keys={left:false,right:false};
+let state="ready",score=0,best=0,level=1,lives=3,bricks=[],particles=[],last=0;
+let paddle={x:W/2,y:H-42,w:126,h:13},ball={x:W/2,y:H-58,vx:0,vy:0};
+try{best=Math.max(0,Number(localStorage.getItem("naenggomIceBlockBest"))||0);}catch(e){}
+function hud(){
+ $("score").textContent=score;$("best").textContent=best;$("level").textContent=level+" / "+MAX_LEVEL;$("lives").textContent=lives;
+ $("pause").textContent=state==="paused"?"계속":"일시정지";
+ $("pause").disabled=!(state==="playing"||state==="paused");
+}
+function show(title,message,button){
+ $("dialogTitle").textContent=title;$("dialogText").textContent=message;$("action").textContent=button;
+ $("overlay").hidden=false;$("status").textContent=message;
+}
+function hide(){ $("overlay").hidden=true; }
+function updateBest(){if(score>best){best=score;try{localStorage.setItem("naenggomIceBlockBest",String(best));}catch(e){}}}
+function makeBricks(){
+ const rows=4+level,cols=10,gap=7,left=35,top=54,height=24,width=(W-2*left-(cols-1)*gap)/cols;
+ bricks=[];
+ for(let row=0;row<rows;row++){
+  for(let col=0;col<cols;col++){
+   // Slightly different geometric patterns in each stage.
+   if(level===2 && ((row===0&&col===0)||(row===0&&col===9)||(row===5&&col===4)||(row===5&&col===5)))continue;
+   if(level===3 && ((row===0&&col%2===1)||(row===6&&col%2===0)))continue;
+   bricks.push({x:left+col*(width+gap),y:top+row*(height+gap),w:width,h:height,color:colors[row%colors.length],alive:true});
+  }
+ }
+}
+function resetBall(){
+ paddle.x=W/2;paddle.w=126-(level-1)*12;
+ ball.x=paddle.x;ball.y=paddle.y-R-3;ball.vx=0;ball.vy=0;
+}
+function initialize(){
+ keys.left=keys.right=false;state="ready";score=0;level=1;lives=MAX_LIVES;particles=[];makeBricks();resetBall();
+ show("게임 시작","공을 받아 얼음 블록을 모두 깨세요. 3단계를 통과하면 승리!","시작");hud();draw();
+}
+function launch(){
+ if(state!=="ready"&&state!=="lost"&&state!=="next")return;
+ const speed=300+(level-1)*38,angle=(Math.random()>.5?1:-1)*.40;
+ ball.vx=Math.sin(angle)*speed;ball.vy=-Math.cos(angle)*speed;state="playing";hide();
+ $("status").textContent="공을 받아 블록을 격파하세요!";hud();
+ try{canvas.focus({preventScroll:true});}catch(e){}
+}
+function togglePause(){
+ if(state==="playing"){
+  state="paused";keys.left=keys.right=false;show("일시정지","게임을 이어서 진행할 수 있습니다.","계속");
+ }else if(state==="paused"){state="playing";hide();$("status").textContent="게임 진행 중";canvas.focus({preventScroll:true});}
+ hud();
+}
+function handleAction(){
+ if(state==="paused"){togglePause();return;}
+ if(state==="gameover"||state==="win"){initialize();}
+ launch();
+}
+function movePaddle(x){
+ paddle.x=Math.max(paddle.w/2+5,Math.min(W-paddle.w/2-5,x));
+ if(state==="ready"||state==="lost"||state==="next"){ball.x=paddle.x;ball.y=paddle.y-R-3;}
+}
+function burst(b){
+ for(let i=0;i<7;i++){let angle=Math.random()*Math.PI*2,s=30+Math.random()*105;particles.push({x:b.x+b.w/2,y:b.y+b.h/2,vx:Math.cos(angle)*s,vy:Math.sin(angle)*s,life:.48+Math.random()*.18,color:b.color});}
+}
+function clearCheck(){
+ if(bricks.some(b=>b.alive))return false;
+ if(level===MAX_LEVEL){state="win";updateBest();show("모든 단계 격파!","최종 점수 "+score+"점. 축하합니다!","다시 도전");hud();return true;}
+ level++;state="next";particles=[];makeBricks();resetBall();show("STAGE "+level,"블록이 더 많아지고 공의 속도가 빨라집니다.","다음 단계");hud();return true;
+}
+function loseBall(){
+ lives--;keys.left=keys.right=false;particles=[];
+ if(lives<=0){state="gameover";updateBest();show("게임 종료","최종 점수 "+score+"점. 다시 도전해 보세요.","다시 시작");}
+ else{state="lost";resetBall();show("공을 놓쳤습니다","남은 기회 "+lives+"회. 이어서 도전하세요.","계속");}
+ hud();
+}
+function limitSpeed(){
+ const speed=Math.hypot(ball.vx,ball.vy), max=510+(level-1)*28;
+ if(speed>max){ball.vx*=max/speed;ball.vy*=max/speed;}
+}
+function step(dt){
+ if(keys.left!==keys.right)movePaddle(paddle.x+(keys.right?1:-1)*630*dt);
+ for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=130*dt;p.life-=dt;}
+ particles=particles.filter(p=>p.life>0);
+ const prevX=ball.x,prevY=ball.y;
+ ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;
+ if(ball.x<R){ball.x=R;ball.vx=Math.abs(ball.vx)}
+ if(ball.x>W-R){ball.x=W-R;ball.vx=-Math.abs(ball.vx)}
+ if(ball.y<R){ball.y=R;ball.vy=Math.abs(ball.vy)}
+ if(ball.y>H+R){loseBall();return;}
+ if(ball.vy>0&&prevY+R<=paddle.y+1&&ball.y+R>=paddle.y&&ball.x>=paddle.x-paddle.w/2-R&&ball.x<=paddle.x+paddle.w/2+R){
+  ball.y=paddle.y-R-.4;
+  const ratio=Math.max(-1,Math.min(1,(ball.x-paddle.x)/(paddle.w/2))),speed=Math.min(510+(level-1)*28,Math.hypot(ball.vx,ball.vy)*1.035);
+  const angle=ratio*1.05;ball.vx=Math.sin(angle)*speed;ball.vy=-Math.cos(angle)*speed;
+  if(Math.abs(ball.vx)<22){ball.vx=(ratio<0?-1:1)*22;ball.vy=-Math.sqrt(Math.max(0,speed*speed-ball.vx*ball.vx));}
+ }
+ for(const b of bricks){
+  if(!b.alive)continue;
+  const cx=Math.max(b.x,Math.min(ball.x,b.x+b.w)),cy=Math.max(b.y,Math.min(ball.y,b.y+b.h));
+  if((ball.x-cx)**2+(ball.y-cy)**2>R*R)continue;
+  b.alive=false;score+=10*level;updateBest();burst(b);
+  if(prevY+R<=b.y&&ball.vy>0){ball.y=b.y-R-.3;ball.vy=-Math.abs(ball.vy)}
+  else if(prevY-R>=b.y+b.h&&ball.vy<0){ball.y=b.y+b.h+R+.3;ball.vy=Math.abs(ball.vy)}
+  else if(prevX+R<=b.x&&ball.vx>0){ball.x=b.x-R-.3;ball.vx=-Math.abs(ball.vx)}
+  else if(prevX-R>=b.x+b.w&&ball.vx<0){ball.x=b.x+b.w+R+.3;ball.vx=Math.abs(ball.vx)}
+  else{ball.vy=-ball.vy;ball.y=prevY;}
+  ball.vx*=1.008;ball.vy*=1.008;limitSpeed();hud();clearCheck();break;
+ }
+}
+function round(x,y,w,h,r){
+ ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();
+}
+function draw(){
+ const bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,"#152e48");bg.addColorStop(1,"#08162a");ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+ ctx.strokeStyle="#85c3ef0b";ctx.lineWidth=1;
+ for(let x=20;x<W;x+=36){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+ for(let y=18;y<H;y+=36){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+ ctx.fillStyle="#6083a92b";for(let i=0;i<22;i++){const x=((i*79+31)%W),y=((i*i*29+31)%H);ctx.fillRect(x,y,2,2);}
+ for(const b of bricks){if(!b.alive)continue;
+  ctx.fillStyle="#00000036";round(b.x,b.y+3,b.w,b.h,5);ctx.fill();
+  ctx.fillStyle=b.color;round(b.x,b.y,b.w,b.h,5);ctx.fill();
+  ctx.fillStyle="#ffffff58";round(b.x+4,b.y+3,b.w-8,3,1.5);ctx.fill();
+ }
+ for(const p of particles){ctx.globalAlpha=Math.min(1,p.life*2);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,3,3);}
+ ctx.globalAlpha=1;
+ const pg=ctx.createLinearGradient(0,paddle.y,0,paddle.y+paddle.h);pg.addColorStop(0,"#e5faff");pg.addColorStop(.4,"#8cdef5");pg.addColorStop(1,"#429cd4");
+ ctx.shadowColor="#54cfff";ctx.shadowBlur=13;ctx.fillStyle=pg;round(paddle.x-paddle.w/2,paddle.y,paddle.w,paddle.h,6);ctx.fill();ctx.shadowBlur=0;
+ ctx.shadowColor="#a2edff";ctx.shadowBlur=18;ctx.fillStyle="#f1fcff";ctx.beginPath();ctx.arc(ball.x,ball.y,R,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+ ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(ball.x-2,ball.y-2,2.7,0,Math.PI*2);ctx.fill();
+}
+function frame(t){
+ if(!last)last=t;
+ let dt=Math.min((t-last)/1000,.035);last=t;
+ if(state==="playing"){
+  // Sub-stepping avoids tunneling through the narrow bricks or paddle.
+  while(dt>0&&state==="playing"){const sub=Math.min(dt,1/180);step(sub);dt-=sub;}
+ }else if((state==="ready"||state==="lost"||state==="next")&&(keys.left!==keys.right))movePaddle(paddle.x+(keys.right?1:-1)*630*dt);
+ draw();requestAnimationFrame(frame);
+}
+function onKey(e,down){
+ const k=e.key.toLowerCase();
+ if(k==="arrowleft"||k==="a"||k==="arrowright"||k==="d"){e.preventDefault();keys[k==="arrowleft"||k==="a"?"left":"right"]=down;return;}
+ if(down&&!e.repeat&&(k===" "||k==="escape")){
+  // Leave native button keyboard activation available when a button is focused.
+  if(k===" "&&document.activeElement&&document.activeElement.tagName==="BUTTON")return;
+  e.preventDefault();
+  if(k==="escape"){togglePause();return;}
+  if(state==="playing"||state==="paused")togglePause();else handleAction();
+ }
+}
+window.addEventListener("keydown",e=>onKey(e,true));window.addEventListener("keyup",e=>onKey(e,false));
+window.addEventListener("blur",()=>{keys.left=keys.right=false;if(state==="playing")togglePause();});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&state==="playing")togglePause();});
+function positionFromPointer(e){const rect=canvas.getBoundingClientRect();movePaddle((e.clientX-rect.left)/rect.width*W);}
+canvas.addEventListener("pointermove",e=>{if(state==="playing"&&(e.pointerType==="mouse"||e.buttons||e.pointerType==="touch"))positionFromPointer(e);});
+canvas.addEventListener("pointerdown",e=>{if(state==="playing"){positionFromPointer(e);try{canvas.setPointerCapture(e.pointerId);}catch(e){}}});
+function bindHold(id,key){
+ const b=$(id);
+ b.addEventListener("pointerdown",e=>{e.preventDefault();keys[key]=true;try{b.setPointerCapture(e.pointerId);}catch(e){}});
+ for(const name of ["pointerup","pointercancel","lostpointercapture","pointerleave"])b.addEventListener(name,()=>{keys[key]=false;});
+ b.addEventListener("keydown",e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();keys[key]=true;}});
+ b.addEventListener("keyup",e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();keys[key]=false;}});
+ b.addEventListener("blur",()=>{keys[key]=false;});
+}
+bindHold("left","left");bindHold("right","right");
+$("action").addEventListener("click",handleAction);
+$("pause").addEventListener("click",togglePause);
+$("reset").addEventListener("click",initialize);
+initialize();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
